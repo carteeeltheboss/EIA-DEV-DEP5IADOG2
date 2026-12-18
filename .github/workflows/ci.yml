@@ -1,0 +1,62 @@
+name: DevOps Demo
+run-name: demo-${{ inputs.scenario || 'dependency' }}
+on:
+  workflow_dispatch:
+    inputs:
+      scenario:
+        description: Scenario
+        type: choice
+        options: [success, dependency, tests, deploy, rollback, slow]
+        default: dependency
+      rollback_ref:
+        description: Stable commit for demo rollback
+        type: string
+        default: ''
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.scenario == 'rollback' && inputs.rollback_ref || github.sha }}
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install dependencies
+        run: |
+          python -m venv .ci-venv
+          .ci-venv/bin/python -m pip install -r requirements.txt
+      - name: Test Python
+        if: inputs.scenario == 'dependency'
+        run: .ci-venv/bin/python -c "import pytest; print('pytest installed')"
+      - name: Run tests
+        if: inputs.scenario == 'tests'
+        run: python -c "assert 2 + 2 == 5"
+      - name: Wait
+        if: inputs.scenario == 'slow'
+        run: sleep 120
+      - name: Test normal
+        run: python -c "assert 2 + 2 == 4"
+  deploy:
+    needs: test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.scenario == 'rollback' && inputs.rollback_ref || github.sha }}
+      - name: Deploy demo
+        env:
+          SCENARIO: ${{ inputs.scenario }}
+        run: |
+          if [ "$SCENARIO" = "deploy" ]; then
+            echo "Deployment failed: health check returned HTTP 500"
+            exit 1
+          fi
+          git rev-parse HEAD > deployed-version.txt
+          echo "Demo deployed commit: $(cat deployed-version.txt)"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: demo-deployment
+          path: deployed-version.txt

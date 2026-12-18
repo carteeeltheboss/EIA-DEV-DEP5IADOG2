@@ -1,0 +1,36 @@
+# Secrets et environnement local
+.env
+.env.*
+!.env.example
+/.venv/
+/venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ipynb_checkpoints/
+/history.json
+
+# Jeux de données générés, poids et archives
+/data/
+/model_dataset/
+/model/
+/training_output/
+*.safetensors
+*.ckpt
+*.pt
+*.pth
+*.gguf
+*.onnx
+*.zip
+
+# Fichiers générés pendant la compilation LaTeX
+/latex/*.aux
+/latex/*.fdb_latexmk
+/latex/*.fls
+/latex/*.lof
+/latex/*.log
+/latex/*.nav
+/latex/*.out
+/latex/*.snm
+/latex/*.synctex.gz
+/latex/*.toc
