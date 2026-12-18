@@ -19,7 +19,7 @@ PACKAGES = {"pytest": "pytest", "requests": "requests", "flask": "flask",
             "httpx": "httpx", "yaml": "PyYAML", "dotenv": "python-dotenv",
             "fastapi": "fastapi", "pandas": "pandas", "numpy": "numpy"}
 HISTORY_LOCK = Lock()
-HISTORY_FILE = ROOT / "history.json"
+HISTORY_FILE = Path(os.environ.get("DEVOPS_HISTORY_FILE", ROOT / "history.json"))
 FAILURES = {"failure", "timed_out", "startup_failure", "action_required"}
 
 def clean_logs(text, token=""):

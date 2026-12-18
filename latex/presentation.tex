@@ -494,6 +494,48 @@
   \end{columns}
 \end{frame}
 
+\begin{frame}{Que contient le dataset ?}
+  \slidepurpose{Décrire les exemples, leur provenance et leurs usages}{Données}
+  \devfigure{
+    \begin{tikzpicture}[node distance=.52cm]
+      \node[vstage] (gen) {Générateur Python\\{\scriptsize symptômes écrits à la main}};
+      \node[vmodel,right=of gen,minimum height=1.25cm] (entry) {Entrée\\log et étape};
+      \node[vaction,right=of entry,minimum height=1.25cm] (labels) {Annotations\\catégorie, cause,\\correction, action};
+      \node[vstage,right=of labels] (split) {JSONL\\{\scriptsize 144 train / 36 test}};
+      \draw[flow] (gen)--(entry);
+      \draw[flow] (entry)--(labels);
+      \draw[flow] (labels)--(split);
+    \end{tikzpicture}
+  }{Structure d'un exemple et export vers les deux splits.}
+  \begin{block}{Périmètre du corpus}
+    \small Douze catégories couvrent notamment les dépendances, les tests, le réseau, les permissions et le déploiement. Les logs sont synthétiques et les splits sont disjoints textuellement.
+  \end{block}
+  \micro{\href{https://huggingface.co/datasets/carteeeltheboss/EIA-DEV-DEP5IADOG2}{\textcolor{devblue}{Consulter les exemples et la fiche du dataset sur Hugging Face.}}}
+\end{frame}
+
+\begin{frame}{Fiche modèle du classificateur Naïve Bayes}
+  \slidepurpose{Préciser l'usage, la méthode et les limites du modèle publié}{Fiche modèle}
+  \begin{columns}[T]
+    \begin{column}{.47\textwidth}
+      \begin{block}{Entrées et sorties}
+        \small Un extrait de log masqué donne une catégorie, une cause, une correction et une action à examiner.
+      \end{block}
+      \begin{block}{Entraînement}
+        \small Fréquences de mots issues de 144 exemples synthétiques. Les termes discriminants pèsent davantage à l'inférence.
+      \end{block}
+    \end{column}
+    \begin{column}{.47\textwidth}
+      \begin{block}{Résultat}
+        \small 34 classifications correctes sur 36. Évaluation sur le split de test synthétique.
+      \end{block}
+      \begin{alertblock}{Usage et limites}
+        \small Assistance au tri d'incidents. La fiabilité sur des logs de production reste à mesurer.
+      \end{alertblock}
+    \end{column}
+  \end{columns}
+  \micro{\href{https://huggingface.co/carteeeltheboss/EIA-DEV-DEP5IADOG2}{\textcolor{devviolet}{Lire la fiche complète et télécharger \texttt{baseline.json}.}}}
+\end{frame}
+
 \begin{frame}{Le modèle ML classe correctement 34 logs sur 36}
   \slidepurpose{Présenter le score avec son dénominateur et ses erreurs}{Résultats ML}
   \begin{columns}[c]
@@ -536,8 +578,8 @@
     \rowcolor{devblue!10} Parcours & \textbf{Statut} & \textbf{Constat}\\
     Tests Python et Streamlit & \textcolor{devteal}{11 réussis} & Diagnostic, secrets, confirmations, historique et parcours.\\
     Actions en démo & \textcolor{devteal}{4 simulées} & Relance, annulation, PR et rejeu de démo.\\
-    API GitHub publique & \textcolor{devteal}{Lecture vérifiée} & Workflows, runs, jobs et étapes sur \texttt{encode/httpx}.\\
-    Logs et écritures GitHub & \textcolor{devorange}{À valider} & Téléchargement anonyme refusé (403). Écritures testées avec réponses simulées.\\
+    API GitHub & \textcolor{devteal}{Lecture vérifiée} & Workflows, runs, jobs, étapes et logs authentifiés sur \texttt{encode/httpx}.\\
+    Écritures GitHub & \textcolor{devorange}{À valider} & Écritures testées avec des réponses simulées.\\
     Inférence Qwen & \textcolor{devorange}{À valider} & Paramètres transmis en simulation. Poids LoRA à produire.\\
   \end{tabular}
   \vspace{.28cm}
@@ -545,6 +587,39 @@
 \end{frame}
 
 \section{Livraison et perspectives}
+
+\begin{frame}{Déployer l'agent avec Docker Compose}
+  \slidepurpose{Montrer le service, le port et le stockage de l'historique}{Déploiement local}
+  \begin{block}{Démarrage depuis la racine du projet}
+    \centering \small \texttt{docker compose up --build -d --wait}
+  \end{block}
+  \devfigure{
+    \begin{tikzpicture}[node distance=.72cm]
+      \node[vstage] (host) {Navigateur\\{\scriptsize localhost:8502}};
+      \node[vstage,right=of host] (container) {Conteneur\\{\scriptsize Streamlit : 8501}};
+      \node[datastore,draw=devteal,fill=devteal!10,right=of container] (volume) {Volume history\\\texttt{/state}};
+      \draw[flow] (host)--(container);
+      \draw[flow] (container)--(volume);
+    \end{tikzpicture}
+  }{Le volume nommé conserve le journal entre deux démarrages.}
+  \micro{L'image fournit le diagnostic ML et la connexion GitHub. \texttt{docker compose down} arrête le service et conserve le volume.}
+\end{frame}
+
+\begin{frame}{Recette de validation}
+  \slidepurpose{Donner des critères observables pour reproduire la démonstration}{Recette}
+  \small
+  \renewcommand{\arraystretch}{1.26}
+  \begin{tabular}{>{\bfseries\raggedright\arraybackslash}p{3.12cm}>{\raggedright\arraybackslash}p{5.12cm}>{\raggedright\arraybackslash}p{4.83cm}}
+    \rowcolor{devblue!10} Vérification & \textbf{Action de recette} & \textbf{Résultat attendu}\\
+    Service Docker & Démarrer avec Compose et ouvrir le port 8502 & Service sain, interface accessible\\
+    Diagnostic & Analyser le scénario Dépendance Python & Action \texttt{CREATE\_PR} recommandée\\
+    Confirmation & Examiner \texttt{+pytest}, confirmer et exécuter & Action simulée puis journalisée\\
+    Historique & Arrêter puis relancer la pile Compose & Entrée du journal conservée\\
+    Modèle ML & Régénérer les splits et relancer l'entraînement & 144/36 exemples, score 34/36\\
+  \end{tabular}
+  \vspace{.24cm}
+  \micro{Les écritures GitHub réelles se valident sur un dépôt de test avec un jeton autorisé.}
+\end{frame}
 
 \begin{frame}{Code, données et modèles}
   \slidepurpose{Situer les dépôts et préparer la suite du travail}{Livraison}
@@ -565,6 +640,28 @@
   \href{https://huggingface.co/datasets/carteeeltheboss/EIA-DEV-DEP5IADOG2}{\textcolor{devteal}{Dataset Hugging Face}}
   \quad
   \href{https://huggingface.co/carteeeltheboss/EIA-DEV-DEP5IADOG2}{\textcolor{devviolet}{Modèle ML}}
+\end{frame}
+
+\begin{frame}{Accéder au dataset et au modèle}
+  \slidepurpose{Ouvrir les dépôts Hugging Face et retrouver leurs fiches}{Ressources}
+  \begin{columns}[T]
+    \begin{column}{.46\textwidth}
+      \centering
+      \textbf{\textcolor{devteal}{Dataset synthétique}}\par
+      \vspace{.16cm}
+      \href{https://huggingface.co/datasets/carteeeltheboss/EIA-DEV-DEP5IADOG2}{\includegraphics[width=3.20cm]{figures/huggingface-dataset.png}}\par
+      \href{https://huggingface.co/datasets/carteeeltheboss/EIA-DEV-DEP5IADOG2}{\small\textcolor{devteal}{Ouvrir le dataset Hugging Face}}\par
+      \micro{Fiche, exemples et splits train/test.}
+    \end{column}
+    \begin{column}{.46\textwidth}
+      \centering
+      \textbf{\textcolor{devviolet}{Modèle Naïve Bayes}}\par
+      \vspace{.16cm}
+      \href{https://huggingface.co/carteeeltheboss/EIA-DEV-DEP5IADOG2}{\includegraphics[width=3.20cm]{figures/huggingface-modele.png}}\par
+      \href{https://huggingface.co/carteeeltheboss/EIA-DEV-DEP5IADOG2}{\small\textcolor{devviolet}{Ouvrir le modèle Hugging Face}}\par
+      \micro{Fiche modèle, recette et \texttt{baseline.json}.}
+    \end{column}
+  \end{columns}
 \end{frame}
 
 \begin{frame}{Conclusion}

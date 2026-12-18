@@ -20,6 +20,24 @@ py -3 -m venv .venv
 
 Dans la barre latérale, choisissez **Démo locale** puis **Modèle ML entraîné (prêt)**. Sélectionnez un scénario, lancez le diagnostic et confirmez une action pour voir le résultat simulé. Par défaut, l’agent reconstruit le classificateur en mémoire si le fichier « baseline.json » est absent. Le parcours de démo fonctionne sans dépôt, jeton ni GPU après installation.
 
+## Déployer avec Docker
+
+Avec Docker et le plugin Compose, lancez le service depuis la racine du projet.
+
+~~~powershell
+docker compose up --build -d --wait
+docker compose ps
+~~~
+
+Ouvrez [Streamlit sur localhost:8502](http://localhost:8502). Compose relie le port local 8502 au port 8501 du conteneur et conserve l’historique dans le volume nommé « history ». L’image inclut Streamlit, le mode ML et l’intégration GitHub. Qwen LoRA nécessite l’installation des dépendances IA et des poids dans l’environnement Python décrit plus bas.
+
+Pour consulter les journaux et arrêter le service en conservant l’historique, utilisez ces commandes.
+
+~~~powershell
+docker compose logs agent
+docker compose down
+~~~
+
 ## Du run GitHub au diagnostic
 
 ~~~mermaid
@@ -94,7 +112,20 @@ Le test synthétique contient **36 exemples**, avec **3 exemples par catégorie*
 
 ### Utiliser le modèle ML publié
 
-Téléchargez « baseline.json » depuis le dépôt du modèle et placez-le sous « model/ », ou sélectionnez le chemin du fichier dans Streamlit. Pour régénérer localement le dataset et le modèle, utilisez les commandes de la section Validation.
+Téléchargez « baseline.json » depuis le dépôt du modèle et placez-le sous « model/ », ou sélectionnez le chemin du fichier dans Streamlit. Pour régénérer le dataset et le modèle, utilisez les commandes de la recette.
+
+### Fiche modèle
+
+| Rubrique | Détail |
+| --- | --- |
+| Modèle | Naïve Bayes du projet, distribué sous forme de « baseline.json », licence MIT |
+| Entrée et sortie | Extrait de log CI/CD masqué en entrée. Catégorie, cause, correction et action recommandée en sortie |
+| Entraînement | 144 exemples synthétiques répartis en 12 catégories. Les mots rares et discriminants reçoivent davantage de poids à l’inférence |
+| Évaluation | 34/36 (94,4 %) sur le split de test. Une confusion permissions/réseau et une confusion inconnu/ressources |
+| Usage prévu | Assistance au tri d’incidents et à la revue humaine des actions CI/CD |
+| Limites | Échantillon synthétique et restreint. La fiabilité sur des logs de production reste à mesurer. Les cas peu spécifiques peuvent être mal classés |
+
+[Fiche complète et fichier du modèle sur Hugging Face](https://huggingface.co/carteeeltheboss/EIA-DEV-DEP5IADOG2)
 
 ### Entraîner et configurer Qwen LoRA
 
@@ -102,7 +133,16 @@ Importez [Fine_Tuning_Qwen.ipynb](Fine_Tuning_Qwen.ipynb) dans Colab, activez un
 
 Après l’entraînement, extrayez l’adaptateur vers « model/qwen-lora/ » et installez les dépendances avec « install_ai.bat ». Dans Streamlit, choisissez **Qwen fine-tuné (LoRA)** et indiquez le dossier qui contient « adapter_config.json » et « adapter_model.safetensors ». Une température de 0 sélectionne une génération déterministe. Le premier chargement peut télécharger le modèle de base Qwen 2.5 0.5B Instruct.
 
-## Validation et compilation
+## Recette de validation
+
+| Cas | Étapes | Résultat attendu |
+| --- | --- | --- |
+| Démarrage Docker | Exécuter « docker compose up --build -d --wait », puis ouvrir le port 8502 | Service sain et page Streamlit accessible |
+| Diagnostic ML | En mode démo, choisir **Dépendance Python** puis **Analyser avec notre IA** | Une dépendance manquante est identifiée et **CREATE_PR** est recommandé |
+| Confirmation et journal | Choisir **CREATE_PR**, examiner « +pytest », confirmer et exécuter | Bouton bloqué avant confirmation, action simulée et entrée dans l’historique |
+| Persistance Docker | Arrêter le service avec « docker compose down », puis le relancer | L’entrée reste visible dans l’historique |
+| Reproduction du modèle | Générer les deux splits et lancer l’entraînement ci-dessous | 144 lignes train, 36 lignes test et score de 34/36 |
+| Actions GitHub réelles | Depuis un dépôt de test, connecter un jeton autorisé et confirmer l’action choisie | GitHub accepte et affiche l’action sur le run ou la branche sélectionnée. Ce cas exige un jeton valide |
 
 ~~~powershell
 .\.venv\Scripts\python.exe -m unittest discover -s tests -v
@@ -110,7 +150,9 @@ Après l’entraînement, extrayez l’adaptateur vers « model/qwen-lora/ » et
 .\.venv\Scripts\python.exe train_baseline.py
 ~~~
 
-Les **11 tests** couvrent le diagnostic ML, le masquage, les confirmations, l’historique et les actions en démo ou avec des réponses simulées. Les workflows, runs, jobs et étapes ont aussi été vérifiés sur un dépôt GitHub public. Les logs authentifiés et les écritures GitHub restent à éprouver avec un jeton autorisé. L’inférence Qwen reste à valider avec les poids entraînés.
+Les **11 tests** couvrent le diagnostic ML, le masquage, les confirmations, l’historique et les actions en démo ou avec des réponses simulées. Les workflows, runs, jobs, étapes et logs authentifiés ont aussi été vérifiés sur le dépôt public « encode/httpx ». Les écritures GitHub en conditions réelles restent à valider sur un dépôt de test. L’inférence Qwen reste à valider avec les poids entraînés.
+
+## Compiler la présentation
 
 Pour recompiler la présentation avec une distribution TeX équipée de Beamer et TikZ, ouvrez « latex/ » puis exécutez deux fois cette commande. La seconde passe remplit le sommaire et la liste des figures.
 

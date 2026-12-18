@@ -1,0 +1,10 @@
+**
+!requirements.txt
+!app.py
+!agent.py
+!github_api.py
+!generate_dataset.py
+!train_baseline.py
+!.github/
+!.github/workflows/
+!.github/workflows/ci.yml
