@@ -1,0 +1,435 @@
+% ============================================================================
+% EMSI AGENTIC PRESENTATION TEMPLATE
+% ----------------------------------------------------------------------------
+% PURPOSE
+%   This file is a reusable visual model for school projects, internships,
+%   final-year projects, research presentations and technical demonstrations.
+%
+% AI CONTRACT
+%   - Preserve the design system, EMSI identity, layout helpers and TikZ styles.
+%   - Replace all placeholder content with project facts from the supplied YAML.
+%   - Remove irrelevant modules rather than leaving empty slides.
+%   - Keep partner/company branding conditional.
+%   - Prefer diagrams where they explain better than text.
+% ============================================================================
+
+\documentclass[aspectratio=169,xcolor=table]{beamer}
+
+% ----------------------------------------------------------------------------
+% 1. COMPATIBLE ENGINE AND PACKAGES -- normally preserve
+% ----------------------------------------------------------------------------
+\usepackage{iftex}
+\ifPDFTeX
+  \usepackage[utf8]{inputenc}
+  \usepackage[T1]{fontenc}
+  \usepackage{lmodern}
+\else
+  \usepackage{fontspec}
+  \defaultfontfeatures{Ligatures=TeX}
+  \setsansfont{Latin Modern Sans}
+\fi
+
+\usepackage{textpos}
+\usepackage{graphicx}
+\graphicspath{{./}{assets/}{assets/logos/}{assets/images/}{assets/user/}}
+\usepackage{wrapfig}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,backgrounds,calc,fit,matrix,positioning,shapes.geometric,shapes.symbols}
+\usepackage{amsmath,amssymb}
+\usepackage[framemethod=TikZ]{mdframed}
+\usepackage{caption}
+\usepackage{array}
+\usepackage{pgfgantt}
+\usepackage{pgf-umlsd}
+\usepackage{listings}
+\usepackage{adjustbox}
+\usepackage{xparse}
+\hfuzz=3pt
+
+\usetheme{Boadilla}
+\usecolortheme{default}
+\setbeamercolor{structure}{fg=blue!65!black}
+\setbeamercolor{alerted text}{fg=red!75!black}
+\setbeamercolor{block title}{bg=blue!12,fg=black}
+\setbeamercolor{block body}{bg=blue!3,fg=black}
+\setbeamertemplate{caption}[numbered]
+\setbeamertemplate{navigation symbols}{}
+
+% ----------------------------------------------------------------------------
+% 2. PERMANENT VISUAL SYSTEM -- preserve and reuse
+% ----------------------------------------------------------------------------
+\tikzset{
+  actor/.style={draw, ellipse, minimum height=1.5em, minimum width=3em, align=center},
+  usecase/.style={draw, ellipse, minimum height=2.5em, minimum width=3.2cm, align=center},
+  stage/.style={draw, thick, rounded corners=4pt, minimum width=2.5cm,
+                minimum height=1.25cm, inner sep=5pt, align=center, font=\small\bfseries},
+  component/.style={draw, rounded corners=3pt, minimum width=2.15cm,
+                    minimum height=0.9cm, align=center, font=\scriptsize},
+  datastore/.style={draw, cylinder, shape border rotate=90, aspect=0.28,
+                    minimum width=1.9cm, minimum height=1.05cm, align=center, font=\scriptsize},
+  boundary/.style={draw, dashed, rounded corners=5pt, inner sep=9pt},
+  flow/.style={-{Latex[length=2.5mm]}, thick, draw=gray!75!black},
+  criticalflow/.style={-{Latex[length=2.8mm]}, very thick, draw=red!75!black},
+  note/.style={font=\tiny, text=gray!80!black, align=center},
+  decision/.style={draw, diamond, aspect=2.2, align=center, font=\scriptsize},
+  result/.style={draw, rounded corners=5pt, fill=green!12, minimum width=2.3cm,
+                 minimum height=1cm, align=center, font=\scriptsize\bfseries}
+}
+
+% PERT node: ID/style/position/title/earliest/latest
+\newcommand{\pertnode}[6]{%
+  \node[draw, thick, minimum width=2cm, minimum height=1.15cm,
+        fill=white, inner sep=0pt, outer sep=2pt, #2] (#1) at #3 {};%
+  \node[font=\scriptsize\bfseries, anchor=center]
+        at ([yshift=0.18cm]#1.center) {#4};%
+  \draw[thick] ([yshift=-0.08cm]#1.west) -- ([yshift=-0.08cm]#1.east);%
+  \draw[thick] ([yshift=-0.08cm]#1.center) -- (#1.south);%
+  \node[font=\tiny, anchor=center]
+        at ([xshift=-0.5cm, yshift=-0.36cm]#1.center) {#5};%
+  \node[font=\tiny, anchor=center]
+        at ([xshift=0.5cm, yshift=-0.36cm]#1.center) {#6};%
+}
+
+% Small explanation strip retained from the reference presentation.
+\newcommand{\slidepurpose}[2]{%
+  \vspace*{-0.23cm}
+  \begin{center}
+  {\tiny
+  \setlength{\fboxsep}{3pt}%
+  \setlength{\fboxrule}{0.6pt}%
+  \fcolorbox{black!55}{gray!10}{%
+  \parbox{\dimexpr0.97\linewidth-2\fboxsep-2\fboxrule\relax}{\raggedright
+  \textbf{Objectif} #1 \hfill \textbf{Étape} #2}}}
+  \end{center}
+  \vspace{0.03cm}
+}
+
+\newcommand{\defitem}[2]{\textbf{#1}: #2\par\vspace{0.32em}}
+
+% Safe image placeholder: the deck still compiles when an optional asset is absent.
+\newcommand{\placeholdergraphic}[2][0.62\textheight]{%
+  \fbox{\begin{minipage}[c][#1][c]{0.88\linewidth}
+  \centering\small\textbf{Asset placeholder}\\[0.25cm]
+  \texttt{#2}
+  \end{minipage}}
+}
+
+% Figure helper with graceful fallback.
+\newcommand{\solutionfigure}[2]{%
+  \begin{center}
+  \begin{minipage}[c][0.67\textheight][c]{\linewidth}
+  \centering
+  \IfFileExists{#1}{%
+    \includegraphics[width=0.98\linewidth,height=0.61\textheight,keepaspectratio]{#1}%
+  }{\placeholdergraphic[0.51\textheight]{#1}}
+  \end{minipage}
+  \vspace{0.06cm}
+  {\captionsetup{type=figure,font=tiny,justification=centering}
+  \captionof{figure}{#2}%
+  \addcontentsline{lof}{figure}{\protect\numberline{\thefigure}{#2}}%
+  \recordfigureentry{#2}}
+  \end{center}
+}
+
+% TikZ figure helper retained from the reference presentation.
+\newcommand{\tikzsolutionfigure}[2]{%
+  \begin{center}
+  \begin{minipage}[c][0.64\textheight][c]{\linewidth}
+  \centering
+  \begin{adjustbox}{max width=0.96\linewidth, max height=0.62\textheight}
+  #1
+  \end{adjustbox}
+  \end{minipage}
+  \vspace{0.06cm}
+  {\captionsetup{type=figure,font=tiny,justification=centering}
+  \captionof{figure}{#2}%
+  \addcontentsline{lof}{figure}{\protect\numberline{\thefigure}{#2}}%
+  \recordfigureentry{#2}}
+  \end{center}
+}
+
+% Dynamic figure list retained from the reference presentation.
+\renewcommand{\listfigurename}{Liste des figures}
+\makeatletter
+\@ifundefined{tf@lof}{\newwrite\tf@lof}{}
+\immediate\openout\tf@lof=\jobname.lof\relax
+\newcommand{\storedfigurelist}{}
+\newcommand{\figurelistentry}[3]{%
+  \g@addto@macro\storedfigurelist{\noindent \textbf{Figure #1.} #2 \dotfill #3\par}%
+}
+\newcommand{\recordfigureentry}[1]{%
+  \protected@write\@auxout{}{\string\figurelistentry{\thefigure}{#1}{\thepage}}%
+}
+\newcommand{\dynamiclistoffigures}{%
+  \begingroup
+  \parindent=0pt
+  \parskip=0.35em
+  \footnotesize
+  \ifx\storedfigurelist\@empty
+    \textit{La liste des figures est générée à la seconde compilation.}%
+  \else
+    \storedfigurelist
+  \fi
+  \endgroup
+}
+\makeatother
+
+% ----------------------------------------------------------------------------
+% 3. PRESENTATION VARIABLES -- AI replaces these values
+% ----------------------------------------------------------------------------
+\newcommand{\PresentationTitle}{Agent DevOps IA}
+\newcommand{\PresentationShortTitle}{Agent DevOps IA}
+\newcommand{\PresentationSubtitle}{Du log GitHub Actions à la correction validée}
+\newcommand{\PresenterNames}{HANFAOUI Karim et KAFIF Imane}
+\newcommand{\AcademicSupervisor}{Abderrahim LARHLIMI}
+\newcommand{\PresenterEmail}{}
+\newcommand{\Programme}{5IADO G2}
+\newcommand{\AcademicYear}{5IADO G2}
+\newcommand{\PresentationDate}{Présentation de projet}
+\newcommand{\PresentationLocation}{}
+\newcommand{\InstitutionName}{EMSI}
+\newcommand{\SchoolLogoPath}{logo.png}
+
+% Partner/company branding is optional.
+\newif\ifhaspartner
+\haspartnerfalse
+\newcommand{\PartnerName}{}
+\newcommand{\PartnerDepartment}{}
+\newcommand{\PartnerSupervisor}{}
+\newcommand{\PartnerLogoPath}{assets/logos/partner-logo.png}
+
+% Change \haspartnerfalse to \haspartnertrue only when organisation.enabled=true.
+
+\title[\PresentationShortTitle]{\PresentationTitle}
+\subtitle{\PresentationSubtitle}
+\author[\PresenterNames]{\PresenterNames\inst{1}}
+\institute[EMSI]{%
+  \inst{1}\InstitutionName, \Programme\\
+  \ifhaspartner
+    \textbf{Organisation:} \PartnerName{} -- \PartnerDepartment\\
+    \textbf{Organisation Supervisor:} \PartnerSupervisor\\
+  \fi
+  \textbf{Professeur encadrant} \AcademicSupervisor
+}
+\date[\AcademicYear]{\PresentationDate}
+
+% EMSI remains in a fixed position. The partner logo is conditional.
+\titlegraphic{%
+  \begin{tikzpicture}[remember picture,overlay]
+    \node[anchor=north east,xshift=-0.45cm,yshift=-0.35cm] at (current page.north east) {%
+      \IfFileExists{\SchoolLogoPath}{%
+        \includegraphics[height=0.72cm]{\SchoolLogoPath}%
+      }{%
+        \fbox{\scriptsize\bfseries EMSI}%
+      }%
+    };
+    \ifhaspartner
+      \node[anchor=north west,xshift=0.45cm,yshift=-0.35cm] at (current page.north west) {%
+        \IfFileExists{\PartnerLogoPath}{%
+          \includegraphics[height=0.95cm,width=2.6cm,keepaspectratio]{\PartnerLogoPath}%
+        }{%
+          \fbox{\scriptsize Partner Logo}%
+        }%
+      };
+    \fi
+  \end{tikzpicture}%
+}
+
+\AtBeginSection[]{%
+  \begin{frame}
+    \frametitle{Sommaire}
+    \small
+    \tableofcontents[currentsection]
+  \end{frame}
+}
+
+% ----------------------------------------------------------------------------
+
+
+\definecolor{devblue}{HTML}{244A85}
+\definecolor{devteal}{HTML}{167D72}
+\definecolor{devorange}{HTML}{AA5D1B}
+\definecolor{devred}{HTML}{B44244}
+\definecolor{devslate}{HTML}{344763}
+\definecolor{devviolet}{HTML}{694C87}
+\setbeamercolor{normal text}{fg=black!90,bg=white}
+\setbeamerfont{caption}{size=\tiny}
+
+% Figure vectorielle enregistrée dans la liste du modèle.
+\newcommand{\devfigure}[2]{%
+  \begin{center}
+    \begin{adjustbox}{max width=0.96\linewidth,max totalheight=0.58\textheight}
+      #1
+    \end{adjustbox}\par\smallskip
+    {\captionsetup{type=figure,font=tiny,justification=centering}%
+     \captionof{figure}{#2}\recordfigureentry{#2}}%
+  \end{center}
+}
+\tikzset{
+  vstage/.style={stage,draw=devblue!78,fill=devblue!8,text=devblue,minimum width=2.35cm},
+  vmodel/.style={component,draw=devviolet!80,fill=devviolet!10,text=devviolet},
+  vaction/.style={component,draw=devteal!85,fill=devteal!10,text=devteal},
+  vwarn/.style={component,draw=devorange!80,fill=devorange!10,text=devorange},
+  vcaption/.style={font=\scriptsize\bfseries,text=devslate,align=center},
+  vlabel/.style={font=\tiny,fill=white,text=devslate,inner sep=2pt}
+}
+\newcommand{\micro}[1]{\par\smallskip{\scriptsize\color{devslate}#1}\par}
+
+
+\begin{document}
+\begin{frame}
+  \titlepage
+\end{frame}
+
+\begin{frame}{Du run en échec à une action confirmée}
+\slidepurpose{Réunir le parcours, l'architecture et le contrôle des écritures}{Vue d'ensemble}
+\devfigure{
+\begin{tikzpicture}[node distance=.45cm and .51cm]
+\node[vstage] (source) {Source\\GitHub ou démo};
+\node[vstage,right=of source] (ui) {Streamlit\\run, job, étape};
+\node[vstage,right=of ui] (logs) {Log sélectionné\\et masqué};
+\node[vmodel,right=of logs,minimum height=1.25cm] (ai) {ML ou Qwen\\cause, correction, action};
+\node[vwarn,below=of ai,minimum width=3cm] (confirm) {Règles Python\\et confirmation};
+\node[vaction,left=of confirm,minimum width=2.55cm] (apply) {Relire la cible\\puis agir};
+\node[datastore,draw=devteal,fill=devteal!10,left=of apply] (audit) {Historique\\JSON};
+\draw[flow] (source)--(ui); \draw[flow] (ui)--(logs); \draw[flow] (logs)--(ai);
+\draw[flow] (ai)--(confirm); \draw[flow] (confirm)--(apply); \draw[flow] (apply)--(audit);
+\node[vlabel,below=.14cm of confirm] {Sinon revue manuelle};
+\end{tikzpicture}
+}{Parcours intégré de lecture, d'analyse, de décision et de traçabilité.}
+\micro{GitHub réel utilise l'API REST. La démo fournit des scénarios locaux. Les logs téléchargés via un lien signé ne reçoivent pas le jeton GitHub.}
+\end{frame}
+
+\begin{frame}{Données et résultats du modèle ML}
+\slidepurpose{Présenter le corpus, la répartition et les résultats mesurés}{EDA et évaluation}
+\begin{columns}[T]
+\begin{column}{.46\textwidth}
+\begin{block}{180 logs, 12 familles}
+\small Train 144, test 36, avec 12 et 3 exemples par famille. Les splits sont disjoints textuellement. Chaque ligne contient le log, l'étape, la catégorie, la cause, la solution et l'action.
+\end{block}
+\begin{block}{Analyse exploratoire}
+\small Médiane de 6 termes dans les deux splits. 181 termes sur 226 du test sont reconnus. \texttt{REVIEW} représente 75\,\% des actions attendues.
+\end{block}
+\end{column}
+\begin{column}{.50\textwidth}
+\centering
+\includegraphics[width=\linewidth,height=.60\textheight,keepaspectratio]{figures/eda-confusion.png}
+\end{column}
+\end{columns}
+\micro{34/36 catégories correctes et 35/36 actions concordantes. Confusions observées entre permissions et réseau, puis entre inconnu et ressources.}
+\end{frame}
+
+\begin{frame}{Référence ML et fine-tuning Qwen LoRA}
+\slidepurpose{Comparer les deux chemins de diagnostic}{Modèles}
+\devfigure{
+\begin{tikzpicture}[node distance=.42cm and .45cm]
+\node[vstage,minimum width=2.25cm] (log) {Log masqué};
+\node[vstage,above right=.31cm and .55cm of log,minimum width=2.10cm] (tokens) {Termes\\et occurrences};
+\node[vstage,right=of tokens,minimum width=2.10cm] (score) {Scores\\Naïve Bayes};
+\node[vwarn,right=of score,minimum width=2.25cm] (margin) {Marge faible\\\(\rightarrow\) inconnu};
+\node[vmodel,below right=.31cm and .55cm of log,minimum height=1.14cm,minimum width=2.10cm] (prompt) {Prompt\\log et étape};
+\node[vmodel,right=of prompt,minimum height=1.14cm,minimum width=2.10cm] (lora) {Qwen gelé\\+ LoRA sur Q/V};
+\node[vmodel,right=of lora,minimum height=1.14cm,minimum width=2.25cm] (json) {JSON contrôlé\\sinon revue};
+\node[vaction,right=.55cm of margin,yshift=-.80cm,minimum width=2.2cm,minimum height=1.15cm] (out) {Cause\\Correction\\Action};
+\draw[flow] (log)--(tokens);\draw[flow] (tokens)--(score);\draw[flow] (score)--(margin);
+\draw[flow] (log)--(prompt);\draw[flow] (prompt)--(lora);\draw[flow] (lora)--(json);
+\draw[flow] (margin)--(out);\draw[flow] (json)--(out);
+\node[note,font=\scriptsize,below=.09cm of lora] {LoRA \(\boldsymbol{r=8}\), \(\boldsymbol{\alpha=16}\), dropout \(0{,}05\)\\
+Décodage \enspace Température \(0\) · Maximum de 200 nouveaux tokens};
+\end{tikzpicture}
+}{Naïve Bayes en haut, Qwen LoRA en bas.}
+\vspace{-0.18cm}
+\micro{LoRA : 4 époques, \(3\times10^{-4}\), lot 4 × accumulation 4, FP16. La perte porte sur la réponse. Poids et scores Qwen à produire.}
+\end{frame}
+
+\begin{frame}{Actions, autorisation et traçabilité}
+\slidepurpose{Relier l'état du run à l'intervention possible}{Garde-fous}
+\devfigure{
+\begin{tikzpicture}[node distance=.45cm and .52cm]
+\node[vstage] (state) {État du run\\et contexte};
+\node[vaction,right=of state,yshift=1.2cm,minimum width=2.30cm] (rerun) {\texttt{RERUN}\\jobs en échec};
+\node[vaction,below=.23cm of rerun,minimum width=2.30cm] (cancel) {\texttt{CANCEL}\\run en cours};
+\node[vaction,below=.23cm of cancel,minimum width=2.30cm] (pr) {\texttt{CREATE\_PR}\\dépendance reconnue};
+\node[vaction,below=.23cm of pr,minimum width=2.30cm] (rollback) {\texttt{ROLLBACK}\\commit stable de démo};
+\node[vwarn,right=1.4cm of cancel,yshift=-.50cm,minimum width=2.7cm,minimum height=1.05cm] (confirm) {Confirmer\\puis relire la cible};
+\node[datastore,draw=devteal,fill=devteal!10,right=.64cm of confirm] (history) {Historique\\JSON};
+\foreach \x in {rerun,cancel,pr,rollback} {\draw[flow] (state.east)--(\x.west); \draw[flow] (\x.east)--(confirm.west);}
+\draw[flow] (confirm)--(history);
+\node[note,below=.23cm of confirm] {\texttt{REVIEW} si la règle refuse l'action};
+\end{tikzpicture}
+}{Seules les actions compatibles avec la cible peuvent être confirmées.}
+\micro{L'agent revérifie l'état, la tentative et le commit. Le jeton reste en session et le résultat est journalisé.}
+\end{frame}
+
+\begin{frame}{Démarrer et dérouler la démo}
+\slidepurpose{Suivre un parcours de démonstration sur Docker}{Déploiement}
+\begin{center}
+\small\texttt{docker compose up --build -d --wait}
+\quad · \quad
+\href{http://127.0.0.1:8502}{\textcolor{devblue}{127.0.0.1:8502}}
+\end{center}
+\devfigure{
+\begin{tikzpicture}[node distance=.40cm]
+\node[vstage,minimum width=2.30cm] (a) {1. Démo\\Dépendance Python};
+\node[vstage,minimum width=2.30cm,right=of a] (b) {2. Analyser\\avec le modèle ML};
+\node[vwarn,minimum width=2.26cm,minimum height=1.25cm,right=of b] (c) {3. Examiner\\\texttt{+pytest}};
+\node[vaction,minimum width=2.25cm,minimum height=1.25cm,right=of c] (d) {4. Confirmer\\la PR simulée};
+\node[datastore,draw=devteal,fill=devteal!10,right=of d] (e) {5. Vérifier\\l'historique};
+\draw[flow] (a)--(b);\draw[flow] (b)--(c);\draw[flow] (c)--(d);\draw[flow] (d)--(e);
+\end{tikzpicture}
+}{La recréation du conteneur conserve l'action dans le volume \texttt{history}.}
+\micro{Streamlit écoute sur le port interne 8501. Arrêter la démo avec \texttt{docker compose down}.}
+\end{frame}
+
+\begin{frame}{Recette et preuves de validation}
+\slidepurpose{Montrer les mesures et les parcours vérifiés}{Validation}
+\begin{columns}[T]
+\begin{column}{.53\textwidth}
+\begin{tikzpicture}[x=.125cm,y=.74cm]
+\path[use as bounding box] (-2,-.28) rectangle (42,4.34);
+\node[anchor=west,font=\small\bfseries,text=devblue] at (0,4.0) {Tests de l'agent};
+\fill[devteal] (0,3.15) rectangle (36,3.56);
+\node[anchor=west,font=\scriptsize,text=devteal] at (0,2.88) {11 réussis sur 11};
+\node[anchor=west,font=\small\bfseries,text=devblue] at (0,2.30) {Catégories prédites};
+\fill[devorange!30] (0,1.47) rectangle (36,1.89);
+\fill[devteal] (0,1.47) rectangle (34,1.89);
+\node[anchor=west,font=\scriptsize,text=devteal] at (0,1.18) {34 correctes sur 36};
+\node[anchor=west,font=\small\bfseries,text=devblue] at (0,.59) {Actions concordantes};
+\fill[devorange!30] (0,-.22) rectangle (36,.20);
+\fill[devteal] (0,-.22) rectangle (35,.20);
+\end{tikzpicture}
+\end{column}
+\begin{column}{.43\textwidth}
+\begin{tikzpicture}[node distance=.25cm]
+\node[vaction,text width=4.1cm,minimum height=.8cm] (d) {Docker sain, journal persistant};
+\node[vaction,text width=4.1cm,below=of d,minimum height=.8cm] (g) {Lecture GitHub et logs authentifiés};
+\node[vwarn,text width=4.1cm,below=of g,minimum height=.8cm] (q) {Écritures simulées. Qwen à évaluer};
+\end{tikzpicture}
+\end{column}
+\end{columns}
+\micro{35 actions concordantes sur 36. Pour reproduire le score ML : \texttt{python generate\_dataset.py}, puis \texttt{python train\_baseline.py}.}
+\end{frame}
+
+\begin{frame}{Ressources et conclusion}
+\slidepurpose{Retrouver les données, le modèle et les détails de la recette}{Livraison}
+\begin{columns}[T]
+\begin{column}{.47\textwidth}\centering
+\href{https://huggingface.co/datasets/carteeeltheboss/EIA-DEV-DEP5IADOG2}{\includegraphics[width=2.55cm]{figures/huggingface-dataset.png}}\par
+\href{https://huggingface.co/datasets/carteeeltheboss/EIA-DEV-DEP5IADOG2}{\small Dataset et splits Hugging Face}
+\end{column}
+\begin{column}{.47\textwidth}\centering
+\href{https://huggingface.co/carteeeltheboss/EIA-DEV-DEP5IADOG2}{\includegraphics[width=2.55cm]{figures/huggingface-modele.png}}\par
+\href{https://huggingface.co/carteeeltheboss/EIA-DEV-DEP5IADOG2}{\small Fiche et modèle Naïve Bayes}
+\end{column}
+\end{columns}
+\begin{block}{Contribution}
+\small L'agent transforme un échec CI/CD en diagnostic lisible et en intervention vérifiable. La suite consiste à valider les écritures en conditions réelles et à évaluer l'adaptateur Qwen avant sa publication.
+\end{block}
+\centering\small
+\href{https://github.com/carteeeltheboss/EIA-DEV-DEP5IADOG2}{Code et recette GitHub}
+\qquad
+\href{presentation.pdf}{Présentation complète}
+\qquad
+\href{rapport.pdf}{Rapport détaillé}
+\end{frame}
+\end{document}
